@@ -74,7 +74,7 @@
             state: present
             enabled: true
           vars:
-            _url: "https://packagecloud.io/timescale"
+            _url: "https://packagecloud.io/timescale/timescaledb"
             _facts: "{{ ansible_facts }}"
             _distro: "{{ _facts.distribution | lower }}"
           changed_when: false
