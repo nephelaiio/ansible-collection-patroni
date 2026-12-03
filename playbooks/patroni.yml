@@ -2,33 +2,6 @@
 - name: Set cluster facts
   ansible.builtin.import_playbook: nephelaiio.patroni.facts
 
-- name: Uninstall Patroni timescaledb apache2
-  hosts: "{{ _patroni_cluster_member_group }}:{{ _patroni_standby_member_group }}"
-  any_errors_fatal: true
-  become: true
-  vars_files:
-    - main.yml
-  tasks:
-    - name: Set patroni member facts
-      ansible.builtin.set_fact:
-        _cluster_master: "{{ groups[_patroni_cluster_master_group] | default([]) }}"
-        _standby_leader: "{{ groups[_patroni_standby_leader_group] | default([]) }}"
-
-    - name: Remove timescaledb apache2 version on slaves
-      ansible.builtin.package:
-        name: "postgresql-{{ postgresql_release }}-timescaledb"
-        state: absent
-      when: inventory_hostname not in _cluster_master and inventory_hostname not in _standby_leader
-
-    - name: Remove timescaledb apache2 version on primaries
-      ansible.builtin.package:
-        name: "postgresql-{{ postgresql_release }}-timescaledb"
-        state: absent
-      when: inventory_hostname in _cluster_master or inventory_hostname in _standby_leader
-
-- name: Set cluster facts
-  ansible.builtin.import_playbook: nephelaiio.patroni.facts
-
 - name: Deploy Patroni cluster members
   hosts: "{{ _patroni_cluster_member_group }}:{{ _patroni_standby_member_group }}"
   any_errors_fatal: true
@@ -94,14 +67,16 @@
         - name: Install timescaledb community repository
           ansible.builtin.deb822_repository:
             name: timescaledb
-            uris: "https://packagecloud.io/timescale/timescaledb/{{ _distro }}/"
-            suites: "{{ ansible_facts.distribution_release | lower }}"
+            uris: "{{ _url }}/{{ _distro }}/"
+            suites: "{{ _facts.distribution_release | lower }}"
             components: "main"
-            signed_by: "https://packagecloud.io/timescale/timescaledb/gpgkey"
+            signed_by: "{{ _url }}/gpgkey"
             state: present
             enabled: true
           vars:
-            _distro: "{{ ansible_facts.distribution | lower }}"
+            _url: "https://packagecloud.io/timescale/timescaledb"
+            _facts: "{{ ansible_facts }}"
+            _distro: "{{ _facts.distribution | lower }}"
           changed_when: false
 
         - name: Update apt repos
