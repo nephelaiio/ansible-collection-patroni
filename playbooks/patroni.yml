@@ -14,24 +14,6 @@
         _cluster_master: "{{ groups[_patroni_cluster_master_group] | default([]) }}"
         _standby_leader: "{{ groups[_patroni_standby_leader_group] | default([]) }}"
 
-    - name: Install timescaledb community repository
-      ansible.builtin.deb822_repository:
-        name: timescaledb
-        uris: "https://packagecloud.io/timescale/timescaledb/{{ _distro }}/"
-        suites: "{{ ansible_facts.distribution_release | lower }}"
-        components: "main"
-        signed_by: "https://packagecloud.io/timescale/timescaledb/gpgkey"
-        state: present
-        enabled: true
-      vars:
-        _distro: "{{ ansible_facts.distribution | lower }}"
-      changed_when: false
-
-    - name: Update apt repos
-      ansible.builtin.apt:
-        update_cache: true
-      changed_when: false
-
     - name: Remove timescaledb apache2 version on slaves
       ansible.builtin.package:
         name: "postgresql-{{ postgresql_release }}-timescaledb"
@@ -108,6 +90,24 @@
             _conf_exists: "{{ _postgresql_conf_main_query.stat.exists }}"
             postgresql_conf_main_file: "{{ _conf_exists | ternary('postgresql.base.conf', 'postgresql.conf') }}"
             postgresql_package_name: "{{ _results | map(_map_join, ['item', 'stdout'], '=') }}"
+
+        - name: Install timescaledb community repository
+          ansible.builtin.deb822_repository:
+            name: timescaledb
+            uris: "https://packagecloud.io/timescale/timescaledb/{{ _distro }}/"
+            suites: "{{ ansible_facts.distribution_release | lower }}"
+            components: "main"
+            signed_by: "https://packagecloud.io/timescale/timescaledb/gpgkey"
+            state: present
+            enabled: true
+          vars:
+            _distro: "{{ ansible_facts.distribution | lower }}"
+          changed_when: false
+
+        - name: Update apt repos
+          ansible.builtin.apt:
+            update_cache: true
+          changed_when: false
 
         - name: Install PostgreSQL extensions
           ansible.builtin.package:
